@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microbuyer Dashboard</title>
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --surface: #12121a;
+            --border: #1e1e2e;
+            --text: #e0e0e8;
+            --muted: #6b6b80;
+            --green: #00f5a0;
+            --red: #ff4757;
+            --blue: #4e8cff;
+            --purple: #a855f7;
+            --yellow: #fbbf24;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'SF Mono', 'Fira Code', 'JetBrains Mono', monospace;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            background: linear-gradient(135deg, var(--green), var(--blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .mode-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .mode-paper { background: rgba(251, 191, 36, 0.15); color: var(--yellow); border: 1px solid rgba(251, 191, 36, 0.3); }
+        .mode-live { background: rgba(0, 245, 160, 0.15); color: var(--green); border: 1px solid rgba(0, 245, 160, 0.3); }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .card-label {
+            font-size: 11px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .card-value {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .card-sub {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+
+        .positive { color: var(--green); }
+        .negative { color: var(--red); }
+
+        h2 {
+            font-size: 14px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 24px;
+        }
+
+        th {
+            text-align: left;
+            font-size: 11px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 10px 12px;
+            font-size: 13px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:hover { background: rgba(255,255,255,0.02); }
+
+        .pulse {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            animation: pulse 2s ease-in-out infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .mono { font-family: inherit; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>⚡ MICROBUYER</h1>
+        <div>
+            <span class="status-bar"><span class="pulse"></span><span id="uptime">--</span></span>
+        </div>
+        <span id="mode-badge" class="mode-badge mode-paper">PAPER</span>
+    </div>
+
+    <div class="grid">
+        <div class="card">
+            <div class="card-label">Daily P&L</div>
+            <div class="card-value" id="pnl">--</div>
+            <div class="card-sub" id="pnl-trades">0 trades</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Active Positions</div>
+            <div class="card-value" id="positions">0</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Tokens Tracked</div>
+            <div class="card-value" id="tokens">0</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Events / Signals</div>
+            <div class="card-value" id="events">0</div>
+            <div class="card-sub" id="signals">0 signals</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Landing Rate</div>
+            <div class="card-value" id="landing">--%</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Avg Latency</div>
+            <div class="card-value" id="latency">--ms</div>
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 24px;">
+        <h2>Open Positions</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Token</th>
+                    <th>Entry</th>
+                    <th>Current</th>
+                    <th>P&L</th>
+                    <th>Hold Time</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="positions-table">
+                <tr><td colspan="6" style="color: var(--muted); text-align: center;">No open positions</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>Recent Tokens</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Symbol</th>
+                    <th>Lifecycle</th>
+                    <th>MCap</th>
+                    <th>Buys/Sells</th>
+                    <th>B/S Ratio</th>
+                    <th>Age</th>
+                    <th>Risk</th>
+                </tr>
+            </thead>
+            <tbody id="tokens-table">
+                <tr><td colspan="7" style="color: var(--muted); text-align: center;">Waiting for data...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const SOL = 1_000_000_000;
+
+        function formatSol(lamports) {
+            return (lamports / SOL).toFixed(4);
+        }
+
+        function formatPnl(lamports) {
+            const sol = lamports / SOL;
+            const sign = sol >= 0 ? '+' : '';
+            return `${sign}${sol.toFixed(4)}`;
+        }
+
+        function formatDuration(secs) {
+            if (secs < 60) return `${secs}s`;
+            if (secs < 3600) return `${Math.floor(secs/60)}m ${secs%60}s`;
+            return `${Math.floor(secs/3600)}h ${Math.floor((secs%3600)/60)}m`;
+        }
+
+        async function refresh() {
+            try {
+                const [statusRes, posRes, tokRes] = await Promise.all([
+                    fetch('/api/status'),
+                    fetch('/api/positions'),
+                    fetch('/api/tokens'),
+                ]);
+
+                const status = await statusRes.json();
+                const positions = await posRes.json();
+                const tokens = await tokRes.json();
+
+                // Status cards
+                document.getElementById('uptime').textContent = formatDuration(status.uptime_secs);
+                document.getElementById('pnl').textContent = formatPnl(status.daily_pnl_lamports) + ' SOL';
+                document.getElementById('pnl').className = 'card-value ' + (status.daily_pnl_lamports >= 0 ? 'positive' : 'negative');
+                document.getElementById('pnl-trades').textContent = `${status.trades_executed} trades`;
+                document.getElementById('positions').textContent = status.active_positions;
+                document.getElementById('tokens').textContent = status.tokens_tracked;
+                document.getElementById('events').textContent = status.events_processed.toLocaleString();
+                document.getElementById('signals').textContent = `${status.signals_generated} signals`;
+                document.getElementById('landing').textContent = `${status.landing_rate_pct.toFixed(1)}%`;
+                document.getElementById('latency').textContent = `${status.avg_latency_ms.toFixed(0)}ms`;
+
+                const badge = document.getElementById('mode-badge');
+                if (status.paper_trade) {
+                    badge.textContent = 'PAPER';
+                    badge.className = 'mode-badge mode-paper';
+                } else {
+                    badge.textContent = 'LIVE';
+                    badge.className = 'mode-badge mode-live';
+                }
+
+                // Positions table
+                const posTable = document.getElementById('positions-table');
+                if (positions.length === 0) {
+                    posTable.innerHTML = '<tr><td colspan="6" style="color: var(--muted); text-align: center;">No open positions</td></tr>';
+                } else {
+                    posTable.innerHTML = positions.map(p => {
+                        const pnl = p.unrealized_pnl_lamports || 0;
+                        const cls = pnl >= 0 ? 'positive' : 'negative';
+                        return `<tr>
+                            <td><strong>${p.symbol}</strong></td>
+                            <td>${formatSol(p.entry_sol_spent)} SOL</td>
+                            <td>${formatSol(p.current_price_lamports)} SOL</td>
+                            <td class="${cls}">${formatPnl(pnl)} SOL</td>
+                            <td>${formatDuration(Math.floor((Date.now() - new Date(p.entry_time).getTime()) / 1000))}</td>
+                            <td>${p.status}</td>
+                        </tr>`;
+                    }).join('');
+                }
+
+                // Tokens table
+                const tokTable = document.getElementById('tokens-table');
+                if (tokens.length === 0) {
+                    tokTable.innerHTML = '<tr><td colspan="7" style="color: var(--muted); text-align: center;">Waiting for data...</td></tr>';
+                } else {
+                    tokTable.innerHTML = tokens.map(t => {
+                        const mcap = formatSol(t.market_cap_lamports);
+                        const riskCls = t.risk_passed ? 'positive' : 'negative';
+                        return `<tr>
+                            <td><strong>${t.symbol || '???'}</strong></td>
+                            <td>${t.lifecycle}</td>
+                            <td>${mcap} SOL</td>
+                            <td>${t.total_buys}/${t.total_sells}</td>
+                            <td>${t.buy_sell_ratio}</td>
+                            <td>${formatDuration(t.age_secs)}</td>
+                            <td class="${riskCls}">${t.risk_passed ? '✓' : '✗'}</td>
+                        </tr>`;
+                    }).join('');
+                }
+            } catch (e) {
+                console.error('Refresh error:', e);
+            }
+        }
+
+        // Refresh every 2 seconds
+        refresh();
+        setInterval(refresh, 2000);
+    </script>
+</body>
+</html>

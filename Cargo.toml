@@ -1,0 +1,65 @@
+[package]
+name = "microbuyer"
+version = "0.1.0"
+edition = "2021"
+description = "Low-latency Solana trading bot for pump.fun microcap tokens"
+
+[dependencies]
+# Solana core — pinned to 2.1.x to match yellowstone-grpc v5
+solana-sdk = "=2.1.16"
+solana-client = "=2.1.16"
+solana-transaction-status = "=2.1.16"
+solana-account-decoder = "=2.1.16"
+
+# gRPC streaming (Yellowstone/Geyser — critical for low-latency)
+yellowstone-grpc-client = { git = "https://github.com/rpcpool/yellowstone-grpc.git", tag = "v5.0.1+solana.2.1.16" }
+yellowstone-grpc-proto = { git = "https://github.com/rpcpool/yellowstone-grpc.git", tag = "v5.0.1+solana.2.1.16", features = ["tonic", "tonic-compression"] }
+
+# gRPC transport
+tonic = { version = "0.12", features = ["tls", "tls-roots"] }
+prost = "0.13"
+tokio-stream = "0.1"
+
+# Jito MEV
+jito-sdk-rust = "0.3"
+
+# Token
+spl-token = "6"
+spl-token-2022 = "6"
+spl-associated-token-account = "6"
+
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+futures = "0.3"
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+bs58 = "0.5"
+borsh = "1"
+bincode = "1"
+base64 = "0.22"
+
+# Web dashboard
+axum = { version = "0.7", features = ["ws"] }
+tower-http = { version = "0.6", features = ["cors", "fs"] }
+
+# Logging & metrics
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# Config
+dotenvy = "0.15"
+
+# Utils
+dashmap = "6"
+chrono = { version = "0.4", features = ["serde"] }
+anyhow = "1"
+thiserror = "1"
+reqwest = { version = "0.12", features = ["json"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
